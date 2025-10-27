@@ -3,105 +3,98 @@ package ua.foxminded.stock_exchange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Arrays;
-import java.util.concurrent.*;
-import java.util.stream.IntStream;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class StockMarket {
 
     private static final Logger log = LoggerFactory.getLogger(StockMarket.class);
-    private static final Integer MAX_BROKER_TRANSACTIONS = 20;
 
     private final String name;
     private final Integer indexThreshold;
-    private final Integer initialStockTypeCount;
-    private final Integer brokerCount;
-    private final ExecutorService executorService = new ThreadPoolExecutor(
-            5,
-            20,
-            60L,
-            TimeUnit.SECONDS,
-            new SynchronousQueue<>()
-    );
+    private final ExecutorService executorService = Executors.newFixedThreadPool(20);
+    CopyOnWriteArrayList<Stock> stocks;
+    volatile boolean isCrashed = false;
+    private AtomicReference<Double> index;
 
-    CopyOnWriteArrayList<Stock> stocks = new CopyOnWriteArrayList<>();
-    private double index;
-    private boolean isCrashed;
 
-    public StockMarket(String name, Integer indexThreshold, Integer initialStockTypeCount, Integer brokerCount) {
+    public StockMarket(String name, Integer indexThreshold, List<Stock> stocks) {
         this.name = name;
         this.indexThreshold = indexThreshold;
-        this.initialStockTypeCount = initialStockTypeCount;
-        this.brokerCount = brokerCount;
+        this.stocks = new CopyOnWriteArrayList<>(stocks);
+        updateIndex();
     }
 
-    public void run() {
-        log.info("Starting Stock Market: {}", name);
+    public void startTrading(List<Broker> brokers) {
 
-        initializeStocks();
-        log.info("Stocks in the market: {}", stocks.size());
+        try {
+            log.info("Trading started!");
 
-        initializeBrokers();
-        log.info("Brokers initialized: {}", brokerCount);
+            brokers.forEach(executorService::submit);
 
-        updateIndex();
-        log.info("Initial Stock Market index: {}", index);
-
-        while (!isCrashed) {
-            updateIndex();
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
+            while (!isCrashed) {
+                TimeUnit.SECONDS.sleep(5);
+                randomEventOccurs();
+                Double newIndex = updateIndex();
+                log.info("Updated Stock Market index: {}", String.format("%.2f", newIndex));
             }
+
+            shutdown();
+            log.info("Stock Market closed");
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
         }
 
-        executorService.shutdown();
-        log.info("Stock Market closed");
     }
 
-    public void initializeStocks() {
-        stocks.addAll(
-                Arrays.stream(Stocks.values())
-                        .flatMap(stockEnum -> IntStream.range(0, initialStockTypeCount)
-                                .mapToObj(i -> new Stock(
-                                        stockEnum.toString(),
-                                        stockEnum.getCompany(),
-                                        stockEnum.getPrice()
-                                )))
-                        .toList()
-        );
+    public void randomEventOccurs() {
+        Events event = Events.getRandomEvent();
+        log.info(" External event {} occurred, all stock prices changed to {} modifier", event, event.getModifier());
+        stocks.forEach(stock -> stock.applyEvent(event.getModifier()));
     }
 
-    public void initializeBrokers() {
-        IntStream.rangeClosed(1, brokerCount)
-                .mapToObj(i -> new Broker(
-                        "Broker-" + i,
-                        this,
-                        MAX_BROKER_TRANSACTIONS
-                ))
-                .forEach(executorService::submit);
-    }
+    public Double updateIndex() {
 
-    public void updateIndex() {
-        double newIndex = stocks.stream().mapToDouble(Stock::getPrice).average().orElse(index);
+        Double newIndex = stocks.stream().mapToDouble(Stock::getPrice).average().orElse(index.get());
 
         // Check if index has dropped by more than threshold percentage
 
-        double percentageChange = ((index - newIndex) / index) * 100;
+        double percentageChange = ((index.get() - newIndex) / index.get()) * 100;
         if (percentageChange >= indexThreshold) {
             isCrashed = true;
             log.warn("Stock Market has crashed! Index dropped by {}% (threshold: {}%)", String.format("%.2f", percentageChange), indexThreshold);
             log.warn("Previous index: {}, New index: {}", index, newIndex);
         }
-
-        index = newIndex;
-        log.info("Stock Market index updated to {}", index);
-        log.info("Available stocks: {}", stocks.size());
+        index = new AtomicReference<>(newIndex);
+        return index.get();
     }
 
     public boolean isCrashed() {
         return isCrashed;
+    }
+
+    public void shutdown() {
+        try {
+            if (!executorService.awaitTermination(60, TimeUnit.SECONDS)) {
+                executorService.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            log.info("Shutdown interrupted, forcing shutdown now.");
+            Thread.currentThread().interrupt();
+        } finally {
+            executorService.shutdownNow();
+        }
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public Integer getIndexThreshold() {
+        return indexThreshold;
     }
 }

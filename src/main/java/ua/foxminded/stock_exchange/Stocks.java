@@ -1,5 +1,9 @@
 package ua.foxminded.stock_exchange;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.IntStream;
+
 public enum Stocks {
 
     AAPL("Apple Inc.", 235.86),
@@ -39,6 +43,16 @@ public enum Stocks {
     Stocks(String company, Double price) {
         this.company = company;
         this.price = price;
+    }
+
+    public static List<Stock> getStocksList(Integer stockQuantity) {
+        return Arrays.stream(Stocks.values())
+                .flatMap(stockEnum -> IntStream.range(0, stockQuantity)
+                        .mapToObj(i -> new Stock(
+                                stockEnum.name(),
+                                stockEnum.getCompany(),
+                                stockEnum.getPrice()
+                        ))).toList();
     }
 
     public String getCompany() {

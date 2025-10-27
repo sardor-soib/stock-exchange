@@ -1,19 +1,22 @@
 package ua.foxminded.stock_exchange;
 
-import java.util.Random;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 public class Stock {
 
-    private static final Random random = new Random();
+    private final Logger log = LoggerFactory.getLogger(Stock.class);
 
     private final String name;
     private final String company;
-    private Double price;
+    private AtomicReference<Double> price;
 
     public Stock(String name, String company, Double price) {
         this.name = name;
         this.company = company;
-        this.price = price;
+        this.price = new AtomicReference<>(price);
     }
 
     public String getName() {
@@ -21,14 +24,29 @@ public class Stock {
     }
 
     public Double getPrice() {
-        return price;
+        return price.get();
     }
 
-    public void updatePriceOnBuy() {
-        price = price * random.nextDouble(1, 1.9);
+    public String getPrintablePrice() {
+        return String.format("%.2f", price.get());
     }
 
-    public void updatePriceOnSell() {
-        price = price * random.nextDouble(0.1, 1);
+    public void stockBought() {
+        price.updateAndGet(p -> p * RandomProvider.random().nextDouble(1, 1.9));
+        log.info("Stock price updated: {}", getPrintablePrice());
+    }
+
+    public void stockSold() {
+        price.updateAndGet(p -> p * RandomProvider.random().nextDouble(0.1, 1));
+        log.info("Stock price updated: {}", getPrintablePrice());
+    }
+
+    public void applyEvent(Double modifier) {
+        price.updateAndGet(p -> p * modifier);
+        log.info("Stock price updated due to event: {}", getPrintablePrice());
+    }
+
+    public String getCompany(){
+        return company;
     }
 }
