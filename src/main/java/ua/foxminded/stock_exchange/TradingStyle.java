@@ -1,29 +1,28 @@
 package ua.foxminded.stock_exchange;
 
+import ua.foxminded.stock_exchange.config.AppConfig;
+
 public enum TradingStyle {
-    AGGRESSIVE(100, 1.1, 0.9),
-    CONSERVATIVE(1000, 1.5, 0.5);
+    AGGRESSIVE(RandomProvider.random().nextInt(AppConfig.getAggressiveBrokerSleepTime()), false),
+    CONSERVATIVE(RandomProvider.random().nextInt(AppConfig.getConservativeBrokerSleepTime()), true);
 
-    private final Integer timetoWait;
-    private final Double buyCondition;
-    private final Double sellCondition;
+    private final Integer timeToWait;
+    private final boolean tradeStable;
 
-
-    TradingStyle(Integer timeToWait, Double buyCondition, Double sellCondition) {
-        this.timetoWait = timeToWait;
-        this.buyCondition = buyCondition;
-        this.sellCondition = sellCondition;
+    TradingStyle(Integer timeToWait, boolean tradeVolatile) {
+        this.timeToWait = timeToWait;
+        this.tradeStable = tradeVolatile;
     }
 
-    public Integer getTimetoWait() {
-        return timetoWait;
+    public static TradingStyle getRandomTradeStyle() {
+        return RandomProvider.random().nextBoolean() ? AGGRESSIVE : CONSERVATIVE;
     }
 
-    public Double getBuyCondition() {
-        return buyCondition;
+    public Integer getTimeToWait() {
+        return timeToWait;
     }
 
-    public Double getSellCondition() {
-        return sellCondition;
+    public boolean tradeStable() {
+        return tradeStable;
     }
 }

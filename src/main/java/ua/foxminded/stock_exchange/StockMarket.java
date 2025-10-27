@@ -2,12 +2,11 @@ package ua.foxminded.stock_exchange;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.foxminded.stock_exchange.config.AppConfig;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class StockMarket {
@@ -16,61 +15,79 @@ public class StockMarket {
 
     private final String name;
     private final Integer indexThreshold;
-    private final ExecutorService executorService = Executors.newFixedThreadPool(20);
+    private final ExecutorService executorService = Executors.newFixedThreadPool(AppConfig.getMarketThreadPoolSize());
+    private final List<Stock> allStocks;
     CopyOnWriteArrayList<Stock> stocks;
     volatile boolean isCrashed = false;
-    private AtomicReference<Double> index;
-
+    private Double initialIndex;
+    private AtomicReference<Double> index = new AtomicReference<>(AppConfig.getMarketDefaultIndex());
 
     public StockMarket(String name, Integer indexThreshold, List<Stock> stocks) {
         this.name = name;
         this.indexThreshold = indexThreshold;
+        this.allStocks = new ArrayList<>(stocks);
         this.stocks = new CopyOnWriteArrayList<>(stocks);
-        updateIndex();
+        this.initialIndex = stocks.stream().mapToDouble(Stock::getPrice).average().orElse(AppConfig.getMarketDefaultIndex());
+        this.index.set(initialIndex);
     }
 
-    public void startTrading(List<Broker> brokers) {
+    public void startTrading(List<Broker> brokers, CountDownLatch countDownLatch) {
 
         try {
-            log.info("Trading started!");
+            log.info("Trading started! Market index: {}", DoubleUtil.format(index.get()));
 
             brokers.forEach(executorService::submit);
 
             while (!isCrashed) {
-                TimeUnit.SECONDS.sleep(5);
+                TimeUnit.SECONDS.sleep(3);
                 randomEventOccurs();
                 Double newIndex = updateIndex();
-                log.info("Updated Stock Market index: {}", String.format("%.2f", newIndex));
+                log.info("Market Index updated: {}", DoubleUtil.format(newIndex));
             }
-
+            countDownLatch.await();
             shutdown();
             log.info("Stock Market closed");
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            log.info("Trading interrupted, shutting down.");
+            Thread.currentThread().interrupt();
         }
-
     }
 
     public void randomEventOccurs() {
         Events event = Events.getRandomEvent();
-        log.info(" External event {} occurred, all stock prices changed to {} modifier", event, event.getModifier());
-        stocks.forEach(stock -> stock.applyEvent(event.getModifier()));
+        String percentageChange = DoubleUtil.format((event.getModifier() - 1) * AppConfig.getPercentageMultiplier());
+        log.info(" External event {} occurred, all stock prices changed to {}%", event, percentageChange);
+        allStocks.forEach(stock -> stock.applyEvent(event));
     }
 
     public Double updateIndex() {
 
-        Double newIndex = stocks.stream().mapToDouble(Stock::getPrice).average().orElse(index.get());
+        Double newIndex = allStocks.stream().mapToDouble(Stock::getPrice).average().orElse(index.get());
 
-        // Check if index has dropped by more than threshold percentage
+        index.set(newIndex);
 
-        double percentageChange = ((index.get() - newIndex) / index.get()) * 100;
+        Double percentageChange = ((initialIndex - newIndex) / initialIndex) * AppConfig.getPercentageMultiplier();
+
         if (percentageChange >= indexThreshold) {
             isCrashed = true;
-            log.warn("Stock Market has crashed! Index dropped by {}% (threshold: {}%)", String.format("%.2f", percentageChange), indexThreshold);
-            log.warn("Previous index: {}, New index: {}", index, newIndex);
+            log.warn("Stock Market has crashed!");
+            log.warn("Index dropped by {}% (threshold: {}%)", DoubleUtil.format(percentageChange), indexThreshold);
+            log.warn("Initial Index: {}, Current Index: {}", DoubleUtil.format(initialIndex), DoubleUtil.format(newIndex));
+            initialIndex = index.get();
         }
-        index = new AtomicReference<>(newIndex);
-        return index.get();
+
+        return newIndex;
+    }
+
+    public void registerOperation(ExchangeAction action, Stock stock) {
+        if (action == ExchangeAction.BUY) {
+            stocks.remove(stock);
+            stock.stockBought();  // Price increases after purchase
+        } else if (action == ExchangeAction.SELL) {
+            stocks.add(stock);
+            stock.stockSold();  // Price decreases after sale
+        }
+        updateIndex();
     }
 
     public boolean isCrashed() {
@@ -78,15 +95,16 @@ public class StockMarket {
     }
 
     public void shutdown() {
+        executorService.shutdown();
         try {
-            if (!executorService.awaitTermination(60, TimeUnit.SECONDS)) {
+            if (!executorService.awaitTermination(AppConfig.getMarketShutdownTimeoutSeconds(), TimeUnit.SECONDS)) {
+                log.warn("Executor did not terminate in time, forcing shutdown.");
                 executorService.shutdownNow();
             }
         } catch (InterruptedException e) {
             log.info("Shutdown interrupted, forcing shutdown now.");
-            Thread.currentThread().interrupt();
-        } finally {
             executorService.shutdownNow();
+            Thread.currentThread().interrupt();
         }
     }
 

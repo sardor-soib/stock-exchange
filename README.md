@@ -1,4 +1,154 @@
-# stock-exchange
+# Stock Exchange Simulation Application
+
+A multi-threaded stock exchange simulation system that models stock trading with multiple brokers, market events, and
+real-time price fluctuations.
+
+## Features
+
+- **Multi-threaded Trading**: Concurrent broker agents trading stocks simultaneously
+- **Real-time Market Events**: Random events affecting stock prices globally
+- **Market Index Tracking**: Monitors overall market health and crash conditions
+- **Configurable Parameters**: External configuration via properties file
+- **Comprehensive Logging**: SLF4J/Logback for detailed operation tracking
+
+## Architecture
+
+### Components
+
+1. **StockMarket**: Central market managing all trading operations and index calculations
+2. **Broker**: Trading agents that buy/sell stocks autonomously
+3. **Stock**: Individual stock entities with dynamic pricing
+4. **AppConfig**: Configuration management from properties file
+5. **Events**: Market events that affect all stock prices
+
+### Package Structure
+
+```
+ua.foxminded.stock_exchange/
+├── StockExchangeApplication.java    # Main entry point
+├── config/
+│   └── AppConfig.java               # Configuration loader
+├── Broker.java                      # Trading agent
+├── Stock.java                       # Stock entity
+├── StockMarket.java                 # Market operations
+├── Stocks.java                      # Stock catalog (enum)
+├── Events.java                      # Market events (enum)
+├── ExchangeAction.java              # BUY/SELL actions
+├── ExchangeTransaction.java         # Transaction record
+├── DoubleUtil.java                  # Utility for formatting
+└── RandomProvider.java              # Centralized random generation
+```
+
+## How It Works
+
+1. **Initialization**: Application creates a stock market with 30 different stocks, each with multiple shares
+2. **Broker Creation**: 20 brokers are initialized with starting capital
+3. **Trading Cycle**:
+    - Brokers randomly decide to BUY or SELL stocks
+    - Each transaction updates stock prices
+    - Market index is recalculated after each transaction
+4. **Market Events**: Every second, random market events affect all stock prices globally
+5. **Market Crash**: When the market index drops below threshold (10% by default), trading stops
+
+## Configuration
+
+Edit `src/main/resources/config.properties` to customize:
+
+```properties
+# Broker Settings
+broker.count=20                          # Number of trading brokers
+broker.initial.capital=10000.00          # Starting capital per broker
+broker.transaction.sleep.min=100         # Min delay between trades (ms)
+broker.transaction.sleep.max=1000        # Max delay between trades (ms)
+# Market Settings
+market.name=Local Stock Exchange         # Market name
+market.index.threshold=10                # Crash threshold (%)
+market.thread.pool.size=20               # Thread pool size
+market.shutdown.timeout.seconds=10       # Shutdown timeout
+market.initial.stock.quantity=50         # Shares per stock type
+# Stock Price Modifiers
+stock.buy.price.modifier.min=1           # Price increase on buy (min)
+stock.buy.price.modifier.max=1.9         # Price increase on buy (max)
+stock.sell.price.modifier.min=0.1        # Price decrease on sell (min)
+stock.sell.price.modifier.max=1          # Price decrease on sell (max)
+# Market Events
+event.price.drop.min=0.95                # Event drop range (1-5%)
+event.price.drop.max=0.99
+event.price.rise.min=1.01                # Event rise range (1-5%)
+event.price.rise.max=1.05
+```
+
+## Running the Application
+
+### Prerequisites
+
+- Java 17 or higher
+- Maven 3.6+
+
+### Build
+
+```bash
+mvn clean compile
+```
+
+### Run
+
+```bash
+mvn spring-boot:run
+```
+
+Or directly with Java:
+
+```bash
+java -cp target/classes ua.foxminded.stock_exchange.StockExchangeApplication
+```
+
+## Example Output
+
+```
+14:10:43.123 [main] INFO  StockMarket - Trading started! Market index: 389.45
+14:10:43.456 [Broker-Thread-Broker-1] INFO  Broker - Broker-1 started trading with capital: 10000.00
+14:10:43.789 [Broker-Thread-Broker-1] INFO  Broker - Broker-1 bought AAPL at price 235.86
+14:10:44.123 [main] INFO  StockMarket - External event PRICE_RISE occurred, all stock prices changed to 2.45%
+14:10:44.456 [main] INFO  StockMarket - Market index updated: 398.99
+...
+14:15:30.789 [main] WARN  StockMarket - Stock Market has crashed!
+14:15:30.890 [main] WARN  StockMarket - Index dropped by 12.50% (threshold: 10%)
+```
+
+## Technologies Used
+
+- **Java 17**: Core language
+- **Spring Boot 3.5.7**: Framework (for dependency management)
+- **SLF4J 2.0.17**: Logging facade
+- **Logback 1.5.20**: Logging implementation
+- **Maven**: Build tool
+
+## Project Statistics
+
+- **30 Stock Types**: AAPL, MSFT, NVDA, AMZN, GOOGL, META, and more
+- **1,500 Total Shares**: 50 shares per stock type
+- **20 Concurrent Brokers**: Simulating real market activity
+- **Real-time Updates**: Every second
+
+## Future Improvements
+
+- [ ] Web dashboard for real-time monitoring
+- [ ] Trading strategies (aggressive, conservative)
+- [ ] Historical data tracking and analysis
+- [ ] REST API for external integration
+- [ ] Database persistence for transaction history
+- [ ] Market opening/closing hours
+- [ ] Stock dividends
+- [ ] Limit orders and stop-loss orders
+
+## License
+
+This project is a simulation for educational purposes.
+
+## Author
+
+Developed as part of FoxMinded learning program.
 
 ## Getting started
 
