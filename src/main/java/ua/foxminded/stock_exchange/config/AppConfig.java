@@ -11,7 +11,7 @@ import java.util.Properties;
 public class AppConfig {
 
     private static final Logger log = LoggerFactory.getLogger(AppConfig.class);
-    private static final String CONFIG_FILE = "config.properties";
+    private static final String CONFIG_FILE = "app.properties";
     private static final Properties properties = new Properties();
 
     static {
@@ -24,7 +24,6 @@ public class AppConfig {
             log.info("Configuration loaded successfully from {}", CONFIG_FILE);
         } catch (IOException e) {
             log.error("Error loading configuration file: {}", e.getMessage(), e);
-            throw new ExceptionInInitializerError("Failed to load configuration: " + e.getMessage());
         }
     }
 
@@ -40,6 +39,10 @@ public class AppConfig {
         return Double.parseDouble(properties.getProperty("broker.initial.capital"));
     }
 
+    public static int getBrokerMinSleepTime() {
+        return Integer.parseInt(properties.getProperty("broker.min.sleep.time"));
+    }
+
     public static int getAggressiveBrokerSleepTime() {
         return Integer.parseInt(properties.getProperty("broker.aggressive.sleep.time"));
     }
@@ -49,6 +52,7 @@ public class AppConfig {
     }
 
     // Stock Market Configuration
+
     public static String getMarketName() {
         return properties.getProperty("market.name", "Local Stock Exchange");
     }
@@ -80,6 +84,15 @@ public class AppConfig {
     }
 
     // Market Events Configuration
+
+    public static int getEventInitialDelay() {
+        return Integer.parseInt(properties.getProperty("event.initial.delay.seconds"));
+    }
+
+    public static int getEventIntervalSeconds() {
+        return Integer.parseInt(properties.getProperty("event.interval.seconds"));
+    }
+
     public static double getEventPriceDropMin() {
         return Double.parseDouble(properties.getProperty("event.price.drop.min"));
     }
@@ -89,12 +102,9 @@ public class AppConfig {
     }
 
     // Default Values
+
     public static double getMarketDefaultIndex() {
         return Double.parseDouble(properties.getProperty("market.default.index"));
-    }
-
-    public static int getPercentageMultiplier() {
-        return Integer.parseInt(properties.getProperty("percentage.multiplier"));
     }
 
     public static String getDoubleFormatPattern() {

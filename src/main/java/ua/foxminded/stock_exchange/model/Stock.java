@@ -2,9 +2,9 @@ package ua.foxminded.stock_exchange.model;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.foxminded.stock_exchange.util.DoubleUtil;
-import ua.foxminded.stock_exchange.enums.Events;
 import ua.foxminded.stock_exchange.config.AppConfig;
+import ua.foxminded.stock_exchange.enums.Events;
+import ua.foxminded.stock_exchange.util.DoubleUtil;
 import ua.foxminded.stock_exchange.util.RandomProvider;
 
 import java.util.Random;

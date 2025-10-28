@@ -2,11 +2,11 @@ package ua.foxminded.stock_exchange.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.foxminded.stock_exchange.enums.ExchangeAction;
+import ua.foxminded.stock_exchange.enums.TradingStyle;
 import ua.foxminded.stock_exchange.model.ExchangeTransaction;
 import ua.foxminded.stock_exchange.model.Stock;
 import ua.foxminded.stock_exchange.util.DoubleUtil;
-import ua.foxminded.stock_exchange.enums.ExchangeAction;
-import ua.foxminded.stock_exchange.enums.TradingStyle;
 import ua.foxminded.stock_exchange.util.RandomProvider;
 
 import java.time.LocalDateTime;
@@ -51,10 +51,9 @@ public class Broker implements Runnable {
             log.info("{} {} stopped trading. Total transactions: {}, Final capital: {}, stock value: {}",
                     name, tradingStyle.name(), transactions, DoubleUtil.format(capital), DoubleUtil.format(getStockValue()));
         } catch (InterruptedException e) {
+            log.info("{} was interrupted and is stopping trading.", name);
             Thread.currentThread().interrupt();
-            log.error("{} was interrupted: {}", name, e.getMessage());
-
-        }finally {
+        } finally {
             countDownLatch.countDown();
         }
     }
@@ -123,4 +122,35 @@ public class Broker implements Runnable {
         return stocks.stream().mapToDouble(Stock::getPrice).sum();
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public StockMarket getStockMarket() {
+        return stockMarket;
+    }
+
+    public List<Stock> getStocks() {
+        return stocks;
+    }
+
+    public List<ExchangeTransaction> getTransactionHistory() {
+        return transactionHistory;
+    }
+
+    public CountDownLatch getCountDownLatch() {
+        return countDownLatch;
+    }
+
+    public TradingStyle getTradingStyle() {
+        return tradingStyle;
+    }
+
+    public Double getCapital() {
+        return capital;
+    }
+
+    public Integer getTransactions() {
+        return transactions;
+    }
 }

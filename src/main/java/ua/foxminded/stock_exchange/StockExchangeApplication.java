@@ -15,37 +15,43 @@ import java.util.stream.IntStream;
 class StockExchangeApplication {
 
     private static final Logger log = LoggerFactory.getLogger(StockExchangeApplication.class);
+
+    private static final String MARKET_NAME = AppConfig.getMarketName();
     private static final Integer BROKER_COUNT = AppConfig.getBrokerCount();
     private static final Double BROKER_CAPITAL = AppConfig.getBrokerInitialCapital();
-    private static final CountDownLatch countDownLatch = new CountDownLatch(BROKER_COUNT);
+    private static final Integer INDEX_THRESHOLD = AppConfig.getMarketIndexThreshold();
+    private static final Integer INITIAL_STOCK_QUANTITY = AppConfig.getInitialStockQuantity();
+    private static final Long MARKET_TRADING_DURATION_SECONDS = AppConfig.getMarketTradingDurationSeconds();
+
+    private static final CountDownLatch COUNT_DOWN_LATCH = new CountDownLatch(BROKER_COUNT);
 
     public static void main(String[] args) {
 
         try {
             StockMarket stockMarket = new StockMarket(
-                    AppConfig.getMarketName(),
-                    AppConfig.getMarketIndexThreshold(),
-                    Stocks.getStocksList(AppConfig.getInitialStockQuantity())
+                    MARKET_NAME,
+                    INDEX_THRESHOLD,
+                    Stocks.getStocksList(INITIAL_STOCK_QUANTITY)
             );
             log.info("Stock Market '{}' initialized with index threshold of {}%", stockMarket.getName(), stockMarket.getIndexThreshold());
 
-            List<Broker> brokers = initializeBrokers(BROKER_COUNT, BROKER_CAPITAL, stockMarket, countDownLatch);
+            List<Broker> brokers = initializeBrokers(stockMarket);
 
-            stockMarket.startTrading(brokers, countDownLatch, AppConfig.getMarketTradingDurationSeconds());
+            stockMarket.startTrading(brokers, COUNT_DOWN_LATCH, MARKET_TRADING_DURATION_SECONDS);
 
         } catch (Exception e) {
             log.error("Stock Exchange App failed to start: {}", e.getMessage(), e);
         }
     }
 
-    public static List<Broker> initializeBrokers(Integer count, Double initialBrokerCapital, StockMarket stockMarket, CountDownLatch countDownLatch) {
-        return IntStream.range(1, count)
+    public static List<Broker> initializeBrokers(StockMarket stockMarket) {
+        return IntStream.range(0, BROKER_COUNT)
                 .mapToObj(i -> new Broker(
                         "Broker-" + i,
-                        initialBrokerCapital,
+                        BROKER_CAPITAL,
                         stockMarket,
                         TradingStyle.getRandomTradeStyle(),
-                        countDownLatch
+                        COUNT_DOWN_LATCH
                 )).toList();
     }
 }

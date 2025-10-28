@@ -4,14 +4,16 @@ import ua.foxminded.stock_exchange.config.AppConfig;
 import ua.foxminded.stock_exchange.util.RandomProvider;
 
 public enum TradingStyle {
-    AGGRESSIVE(RandomProvider.random().nextInt(AppConfig.getAggressiveBrokerSleepTime()), false),
-    CONSERVATIVE(RandomProvider.random().nextInt(AppConfig.getConservativeBrokerSleepTime()), true);
+    AGGRESSIVE(AppConfig.getBrokerMinSleepTime(), AppConfig.getAggressiveBrokerSleepTime(), false),
+    CONSERVATIVE(AppConfig.getBrokerMinSleepTime(), AppConfig.getConservativeBrokerSleepTime(), true);
 
-    private final Integer timeToWait;
+    private final Integer minSleepTime;
+    private final Integer maxSleepTime;
     private final boolean tradeStable;
 
-    TradingStyle(Integer timeToWait, boolean tradeVolatile) {
-        this.timeToWait = timeToWait;
+    TradingStyle(Integer minSleepTime, Integer maxSleepTime, boolean tradeVolatile) {
+        this.minSleepTime = minSleepTime;
+        this.maxSleepTime = maxSleepTime;
         this.tradeStable = tradeVolatile;
     }
 
@@ -20,7 +22,7 @@ public enum TradingStyle {
     }
 
     public Integer getTimeToWait() {
-        return timeToWait;
+        return RandomProvider.random().nextInt(minSleepTime, maxSleepTime);
     }
 
     public boolean tradeStable() {
