@@ -1,10 +1,11 @@
-package ua.foxminded.stock_exchange;
+package ua.foxminded.stock_exchange.enums;
 
 import ua.foxminded.stock_exchange.config.AppConfig;
+import ua.foxminded.stock_exchange.util.RandomProvider;
 
 public enum Events {
-    PRICE_DROP(RandomProvider.random().nextDouble(AppConfig.getEventPriceDropMin(), AppConfig.getEventPriceDropMax())), // drop 1-5%
-    PRICE_RISE(RandomProvider.random().nextDouble(AppConfig.getEventPriceRiseMin(), AppConfig.getEventPriceRiseMax())); // rise 1-5%
+    PRICE_DROP(RandomProvider.random().nextDouble(AppConfig.getEventPriceDropMin(), 1.0)), //  drop 0 - value%
+    PRICE_RISE(RandomProvider.random().nextDouble(1.0, AppConfig.getEventPriceRiseMax())); // rise 0 - value%
 
     private final Double modifier;
 

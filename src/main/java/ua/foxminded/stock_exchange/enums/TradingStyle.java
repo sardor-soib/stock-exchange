@@ -1,6 +1,7 @@
-package ua.foxminded.stock_exchange;
+package ua.foxminded.stock_exchange.enums;
 
 import ua.foxminded.stock_exchange.config.AppConfig;
+import ua.foxminded.stock_exchange.util.RandomProvider;
 
 public enum TradingStyle {
     AGGRESSIVE(RandomProvider.random().nextInt(AppConfig.getAggressiveBrokerSleepTime()), false),

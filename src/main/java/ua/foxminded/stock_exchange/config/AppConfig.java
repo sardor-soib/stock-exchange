@@ -61,8 +61,8 @@ public class AppConfig {
         return Integer.parseInt(properties.getProperty("market.thread.pool.size"));
     }
 
-    public static int getMarketShutdownTimeoutSeconds() {
-        return Integer.parseInt(properties.getProperty("market.shutdown.timeout.seconds"));
+    public static Long getMarketTradingDurationSeconds() {
+        return Long.parseLong(properties.getProperty("market.trading.duration.seconds"));
     }
 
     public static int getInitialStockQuantity() {
@@ -70,9 +70,6 @@ public class AppConfig {
     }
 
     // Stock Price Configuration
-    public static double getStockBuyPriceModifierMin() {
-        return Double.parseDouble(properties.getProperty("stock.buy.price.modifier.min"));
-    }
 
     public static double getStockBuyPriceModifierMax() {
         return Double.parseDouble(properties.getProperty("stock.buy.price.modifier.max"));
@@ -82,25 +79,9 @@ public class AppConfig {
         return Double.parseDouble(properties.getProperty("stock.sell.price.modifier.min"));
     }
 
-    public static double getStockSellPriceModifierMax() {
-        return Double.parseDouble(properties.getProperty("stock.sell.price.modifier.max"));
-    }
-
-    public static Double getStockRecoveryFactor() {
-        return Double.parseDouble(properties.getProperty("stock.recovery.factor"));
-    }
-
     // Market Events Configuration
     public static double getEventPriceDropMin() {
         return Double.parseDouble(properties.getProperty("event.price.drop.min"));
-    }
-
-    public static double getEventPriceDropMax() {
-        return Double.parseDouble(properties.getProperty("event.price.drop.max"));
-    }
-
-    public static double getEventPriceRiseMin() {
-        return Double.parseDouble(properties.getProperty("event.price.rise.min"));
     }
 
     public static double getEventPriceRiseMax() {

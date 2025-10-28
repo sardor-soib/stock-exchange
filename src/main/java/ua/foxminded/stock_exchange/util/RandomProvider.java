@@ -1,4 +1,4 @@
-package ua.foxminded.stock_exchange;
+package ua.foxminded.stock_exchange.util;
 
 import java.util.Random;
 

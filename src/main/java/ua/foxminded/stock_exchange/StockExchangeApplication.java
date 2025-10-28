@@ -3,6 +3,10 @@ package ua.foxminded.stock_exchange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.foxminded.stock_exchange.config.AppConfig;
+import ua.foxminded.stock_exchange.enums.Stocks;
+import ua.foxminded.stock_exchange.enums.TradingStyle;
+import ua.foxminded.stock_exchange.service.Broker;
+import ua.foxminded.stock_exchange.service.StockMarket;
 
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -27,7 +31,7 @@ class StockExchangeApplication {
 
             List<Broker> brokers = initializeBrokers(BROKER_COUNT, BROKER_CAPITAL, stockMarket, countDownLatch);
 
-            stockMarket.startTrading(brokers, countDownLatch);
+            stockMarket.startTrading(brokers, countDownLatch, AppConfig.getMarketTradingDurationSeconds());
 
         } catch (Exception e) {
             log.error("Stock Exchange App failed to start: {}", e.getMessage(), e);

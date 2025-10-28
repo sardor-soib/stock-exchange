@@ -1,7 +1,13 @@
-package ua.foxminded.stock_exchange;
+package ua.foxminded.stock_exchange.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.foxminded.stock_exchange.model.ExchangeTransaction;
+import ua.foxminded.stock_exchange.model.Stock;
+import ua.foxminded.stock_exchange.util.DoubleUtil;
+import ua.foxminded.stock_exchange.enums.ExchangeAction;
+import ua.foxminded.stock_exchange.enums.TradingStyle;
+import ua.foxminded.stock_exchange.util.RandomProvider;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -37,26 +43,27 @@ public class Broker implements Runnable {
         Thread.currentThread().setName(name);
         log.info("{} started trading with capital: {}", name, DoubleUtil.format(capital));
 
-        countDownLatch.countDown();
-
-        while (!stockMarket.isCrashed()) {
-            makeTransaction(random.nextBoolean() ? ExchangeAction.BUY : ExchangeAction.SELL);
-            try {
+        try {
+            while (stockMarket.isRunning()) {
+                makeTransaction(random.nextBoolean() ? ExchangeAction.BUY : ExchangeAction.SELL);
                 Thread.sleep(tradingStyle.getTimeToWait());
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
             }
+            log.info("{} {} stopped trading. Total transactions: {}, Final capital: {}, stock value: {}",
+                    name, tradingStyle.name(), transactions, DoubleUtil.format(capital), DoubleUtil.format(getStockValue()));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("{} was interrupted: {}", name, e.getMessage());
+
+        }finally {
+            countDownLatch.countDown();
         }
-        log.info("Broker {} {} stopped trading. Total transactions: {}, Final capital: {}",
-                name, tradingStyle.name(), transactions, DoubleUtil.format(capital));
     }
 
     public void makeTransaction(ExchangeAction action) {
 
         Optional<Stock> stock = Optional.empty();
 
-        if (action == ExchangeAction.BUY && capital > 0.0 && !stockMarket.stocks.isEmpty()) {
+        if (action == ExchangeAction.BUY && capital > 0.0 && !stockMarket.getStocks().isEmpty()) {
             stock = buy();
 
         } else if (action == ExchangeAction.SELL && !stocks.isEmpty()) {
@@ -71,7 +78,7 @@ public class Broker implements Runnable {
     }
 
     public Optional<Stock> buy() {
-        List<Stock> availableStocks = stockMarket.stocks.stream()
+        List<Stock> availableStocks = stockMarket.getStocks().stream()
                 .filter(s -> s.getPrice() <= capital) // gets stocks affordable within current capital
                 .toList();
 
@@ -93,12 +100,12 @@ public class Broker implements Runnable {
 
     public Optional<Stock> sell() {
         List<Stock> availableStocks = stocks.stream()
-                .filter(s -> s.isStable() != tradingStyle.tradeStable()) //sell stocks that not matches to trading style
+                .filter(s -> s.isStable() != tradingStyle.tradeStable()) //aggressive sells stable
                 .toList();
 
-        if (this.tradingStyle == TradingStyle.CONSERVATIVE)
+        if (this.tradingStyle == TradingStyle.CONSERVATIVE) //conservative sells unstable
             availableStocks = availableStocks.stream()
-                    .filter(s -> !s.isStable()) // conservative brokers sell only unstable stocks
+                    .filter(s -> !s.isStable())
                     .toList();
 
         if (availableStocks.isEmpty()) {
@@ -112,5 +119,8 @@ public class Broker implements Runnable {
         return Optional.of(stock);
     }
 
+    public Double getStockValue() {
+        return stocks.stream().mapToDouble(Stock::getPrice).sum();
+    }
 
 }

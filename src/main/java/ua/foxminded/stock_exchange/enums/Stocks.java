@@ -1,4 +1,6 @@
-package ua.foxminded.stock_exchange;
+package ua.foxminded.stock_exchange.enums;
+
+import ua.foxminded.stock_exchange.model.Stock;
 
 import java.util.Arrays;
 import java.util.List;

@@ -1,8 +1,11 @@
-package ua.foxminded.stock_exchange;
+package ua.foxminded.stock_exchange.model;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.foxminded.stock_exchange.util.DoubleUtil;
+import ua.foxminded.stock_exchange.enums.Events;
 import ua.foxminded.stock_exchange.config.AppConfig;
+import ua.foxminded.stock_exchange.util.RandomProvider;
 
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
@@ -12,8 +15,6 @@ public class Stock {
     private final Logger log = LoggerFactory.getLogger(Stock.class);
     private final String name;
     private final String company;
-    private final Double basePrice;
-    private final Double recoveryFactor = AppConfig.getStockRecoveryFactor();
     Random random = RandomProvider.random();
     private AtomicReference<Double> price;
     private Integer priceRiseCount = 0;
@@ -23,7 +24,6 @@ public class Stock {
     public Stock(String name, String company, Double price) {
         this.name = name;
         this.company = company;
-        this.basePrice = price;
         this.price = new AtomicReference<>(price);
     }
 
@@ -31,13 +31,8 @@ public class Stock {
         price.updateAndGet(p -> p * modifier);
     }
 
-    void applyRecoveryFactor() {
-        price.updateAndGet(p -> p * recoveryFactor + basePrice * (1 - recoveryFactor));
-        log.info("{} price recovering towards base price: {}", this.name, getPrintablePrice());
-    }
-
     public void stockBought() {
-        updatePrice(random.nextDouble(AppConfig.getStockBuyPriceModifierMin(), AppConfig.getStockBuyPriceModifierMax()));
+        updatePrice(random.nextDouble(1.0, AppConfig.getStockBuyPriceModifierMax()));  // 1.0 price remains the same
         priceRiseCount++;
         priceDropCount--;
         checkIfStable();
@@ -45,7 +40,7 @@ public class Stock {
     }
 
     public void stockSold() {
-        updatePrice(random.nextDouble(AppConfig.getStockSellPriceModifierMin(), AppConfig.getStockSellPriceModifierMax()));
+        updatePrice(random.nextDouble(AppConfig.getStockSellPriceModifierMin(), 1.0)); // 1.0 price remains the same
         priceRiseCount--;
         priceDropCount++;
         checkIfStable();
@@ -74,9 +69,5 @@ public class Stock {
 
     public String getPrintablePrice() {
         return DoubleUtil.format(price.get());
-    }
-
-    public String getCompany() {
-        return company;
     }
 }

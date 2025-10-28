@@ -1,4 +1,6 @@
-package ua.foxminded.stock_exchange;
+package ua.foxminded.stock_exchange.model;
+
+import ua.foxminded.stock_exchange.enums.ExchangeAction;
 
 import java.time.LocalDateTime;
 
