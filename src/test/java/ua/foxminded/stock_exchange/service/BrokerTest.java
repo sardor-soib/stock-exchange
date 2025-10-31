@@ -55,13 +55,13 @@ class BrokerTest {
 
     @Test
     void buy_purchasesAffordableStock() {
-        Stock stock1 = mock(Stock.class);
-        when(stock1.getName()).thenReturn("Stock1");
-        when(stock1.getPrice()).thenReturn(100.0);
-        when(stock1.getPrintablePrice()).thenReturn("$100.00");
-        when(stock1.isStable()).thenReturn(true);
+        Stock stock = mock(Stock.class);
+        when(stock.getName()).thenReturn("Stock");
+        when(stock.getPrice()).thenReturn(100.0);
+        when(stock.getPrintablePrice()).thenReturn("$100.00");
+        when(stock.isStable()).thenReturn(true);
 
-        when(marketMock.getStocks()).thenReturn(new CopyOnWriteArrayList<>(List.of(stock1)));
+        when(marketMock.getStocks()).thenReturn(new CopyOnWriteArrayList<>(List.of(stock)));
         when(randomMock.nextInt(1)).thenReturn(0);
 
         Broker broker = new Broker("TestBroker", 500.0, marketMock, TradingStyle.AGGRESSIVE, latchMock);
@@ -69,17 +69,17 @@ class BrokerTest {
         Optional<Stock> result = broker.buy();
 
         assertTrue(result.isPresent());
-        assertEquals(stock1, result.get());
+        assertEquals(stock, result.get());
         assertEquals(400.0, broker.getCapital(), 0.01);
         assertEquals(1, broker.getStocks().size());
     }
 
     @Test
     void buy_returnsEmptyWhenInsufficientCapital() {
-        Stock stock1 = mock(Stock.class);
-        when(stock1.getPrice()).thenReturn(1000.0);
+        Stock stock = mock(Stock.class);
+        when(stock.getPrice()).thenReturn(1000.0);
 
-        when(marketMock.getStocks()).thenReturn(new CopyOnWriteArrayList<>(List.of(stock1)));
+        when(marketMock.getStocks()).thenReturn(new CopyOnWriteArrayList<>(List.of(stock)));
 
         Broker broker = new Broker("TestBroker", 100.0, marketMock, TradingStyle.AGGRESSIVE, latchMock);
 
@@ -114,13 +114,13 @@ class BrokerTest {
 
     @Test
     void sell_sellsOwnedStock() {
-        Stock stock1 = mock(Stock.class);
-        when(stock1.getName()).thenReturn("Stock1");
-        when(stock1.getPrice()).thenReturn(100.0, 150.0);
-        when(stock1.getPrintablePrice()).thenReturn("$150.00");
-        when(stock1.isStable()).thenReturn(true);
+        Stock stock = mock(Stock.class);
+        when(stock.getName()).thenReturn("Stock");
+        when(stock.getPrice()).thenReturn(100.0, 150.0);
+        when(stock.getPrintablePrice()).thenReturn("$150.00");
+        when(stock.isStable()).thenReturn(true);
 
-        when(marketMock.getStocks()).thenReturn(new CopyOnWriteArrayList<>(List.of(stock1)));
+        when(marketMock.getStocks()).thenReturn(new CopyOnWriteArrayList<>(List.of(stock)));
         when(randomMock.nextInt(1)).thenReturn(0);
 
         Broker broker = new Broker("TestBroker", 500.0, marketMock, TradingStyle.AGGRESSIVE, latchMock);
@@ -131,7 +131,7 @@ class BrokerTest {
         Optional<Stock> result = broker.sell();
 
         assertTrue(result.isPresent());
-        assertEquals(stock1, result.get());
+        assertEquals(stock, result.get());
         assertEquals(500.0, broker.getCapital(), 0.01);
         assertEquals(0, broker.getStocks().size());
     }
@@ -174,7 +174,7 @@ class BrokerTest {
     @Test
     void makeTransaction_buySuccessfully() {
         Stock stock = mock(Stock.class);
-        when(stock.getName()).thenReturn("Stock1");
+        when(stock.getName()).thenReturn("Stock");
         when(stock.getPrice()).thenReturn(100.0);
         when(stock.getPrintablePrice()).thenReturn("$100.00");
         when(stock.isStable()).thenReturn(true);
@@ -194,7 +194,7 @@ class BrokerTest {
     @Test
     void makeTransaction_sellSuccessfully() {
         Stock stock = mock(Stock.class);
-        when(stock.getName()).thenReturn("Stock1");
+        when(stock.getName()).thenReturn("Stock");
         when(stock.getPrice()).thenReturn(100.0);
         when(stock.getPrintablePrice()).thenReturn("$100.00");
         when(stock.isStable()).thenReturn(true);
@@ -213,13 +213,13 @@ class BrokerTest {
 
     @Test
     void getStockValue_calculatesCorrectly() {
-        Stock stock1 = mock(Stock.class);
+        Stock stock = mock(Stock.class);
         Stock stock2 = mock(Stock.class);
-        when(stock1.getPrice()).thenReturn(100.0);
+        when(stock.getPrice()).thenReturn(100.0);
         when(stock2.getPrice()).thenReturn(200.0);
 
         Broker broker = new Broker("TestBroker", 500.0, marketMock, TradingStyle.AGGRESSIVE, latchMock);
-        broker.getStocks().add(stock1);
+        broker.getStocks().add(stock);
         broker.getStocks().add(stock2);
 
         Double value = broker.getStockValue();
@@ -230,7 +230,7 @@ class BrokerTest {
     @Test
     void run_completesSuccessfullyAndCountsDown() {
         Stock stock = mock(Stock.class);
-        when(stock.getName()).thenReturn("Stock1");
+        when(stock.getName()).thenReturn("Stock");
         when(stock.getPrice()).thenReturn(100.0);
         when(stock.getPrintablePrice()).thenReturn("$100.00");
         when(stock.isStable()).thenReturn(true);
